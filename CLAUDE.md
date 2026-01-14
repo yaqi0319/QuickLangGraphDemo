@@ -8,19 +8,20 @@ This is a LangGraph framework validation system that implements the "LLM → Ski
 
 ## Architecture
 
-The system follows a four-layer architecture:
+The system follows an enhanced four-layer architecture with intelligent error handling:
 
 1. **LLM Layer** (`model_config.py`) - Configures the large language model and binds tools
-2. **MCP Tools Layer** (`tcp_tool.py`) - Implements TCP communication and scanner control commands
-3. **LangGraph Workflow Layer** (`langgraph_workflow.py`) - Manages state machine and flow control
+2. **MCP Tools Layer** (`tcp_tool.py`) - Implements TCP communication with intelligent response analysis
+3. **LangGraph Workflow Layer** (`langgraph_workflow.py`) - Manages state machine with error detection and flow control
 4. **Validation Layer** (`demo_validation.py`) - Provides testing and interactive demonstration
 
 ### Key Components
 
-- **State Machine**: Defined in `langgraph_workflow.py` with `State` class and agent/tools nodes
-- **Tool Functions**: 7 scanner control tools in `tcp_tool.py` that send JSON commands via TCP
+- **State Machine**: Defined in `langgraph_workflow.py` with `State` class containing error tracking
+- **Tool Functions**: 8 scanner control tools in `tcp_tool.py` with precise response validation
 - **Model Binding**: LLM with tool binding in `model_config.py` using OpenAI-compatible API
-- **TCP Communication**: Connects to `127.0.0.1:3001` to communicate with SDKdemo
+- **TCP Communication**: Connects to `127.0.0.1:3001` with response validation and timeout handling
+- **Error Handling**: Intelligent error detection and workflow termination
 
 ## Development Commands
 
@@ -68,7 +69,8 @@ Edit `model_config.py` to set:
 
 ### TCP Configuration
 - Default connection: `127.0.0.1:3001`
-- Timeout: 5 seconds
+- Connection timeout: 10 seconds (send + receive)
+- Response timeout: 10 seconds
 - Ensure SDKdemo is running and listening on port 3001
 
 ## Key Files and Their Roles
@@ -83,25 +85,61 @@ Edit `model_config.py` to set:
 
 ## Important Notes
 
-- The system uses a state machine pattern where messages flow between agent and tools nodes
-- Tools are automatically bound to the LLM and invoked based on user intent
-- TCP communication is synchronous with timeout handling
-- All scanner commands are sent as JSON objects (e.g., `{"cmd": "init"}`)
+### Enhanced Features
+
+- **Intelligent Response Validation**: TCP tools now validate server responses using precise criteria:
+  - Command must return corresponding `*Finished` command with `result: "success"`
+  - Status commands require valid response content
+  - Automatic error detection and workflow termination
+
+- **Smart Tool Calling**: LLM intelligently decides tool invocation based on:
+  - Precise tool descriptions with dependency constraints
+  - Current system state awareness
+  - Error recovery and graceful degradation
+
+- **Error Handling**: Enhanced error detection and handling:
+  - TCP connection failures are properly handled
+  - Invalid responses trigger workflow termination
+  - Clear error messages with recovery suggestions
+
+### Architecture Patterns
+
+- **Single LLM Architecture**: Simplified design with one LLM handling both intent analysis and response interpretation
+- **Stateful Workflow**: LangGraph state machine tracks errors and prevents invalid operations
+- **Responsive Communication**: TCP tools receive and validate server responses before proceeding
+
+### Response Validation Criteria
+
+For a command to be considered successful, the server response must meet:
+- `cmd` field must equal `{sent_command}Finished`
+- `result` field must equal `"success"`
+- Status commands require valid command response
+
+All scanner commands are sent as JSON objects (e.g., `{"cmd": "init"}`) and responses are validated accordingly.
 
 ## Common Development Tasks
 
 ### Adding New Tools
-1. Add tool function to `tcp_tool.py`
+1. Add tool function to `tcp_tool.py` with precise description and dependency constraints
 2. Update `SCANNER_TOOLS` list
 3. Add mapping to `TOOL_FUNCTIONS` in `model_config.py`
-4. Update documentation
+4. Define response validation criteria for the new command
+5. Update documentation
 
 ### Modifying Workflow
 - Edit node logic in `langgraph_workflow.py`
 - Update state definition if needed
 - Modify conditional edges for flow control
+- Ensure error handling logic is maintained
 
 ### Testing Changes
 - Use `demo_validation.py` for interactive testing
 - Monitor TCP communication with tools like NetAssist.exe
-- Check LLM tool calling behavior
+- Check LLM tool calling behavior and response validation
+- Test error scenarios to ensure proper workflow termination
+
+### Response Validation Updates
+When modifying response validation logic:
+- Update the precise criteria in `tcp_tool.py` `send_scanner_command` function
+- Ensure new validation rules match server response patterns
+- Test with both success and failure scenarios

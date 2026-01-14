@@ -40,6 +40,10 @@ def test_initialize_scanner():
                     else:
                         print(f"内容: {last_message.content}")
 
+                    # 检查是否有错误标记
+                    if value.get("has_error", False):
+                        print("❌ 工作流因错误而终止")
+
         print("\n" + "=" * 60)
         print("✅ 工作流执行完成!")
 
@@ -57,6 +61,7 @@ def interactive_demo():
     print("\n=== 交互式演示模式 ===")
     print("输入指令来控制扫描仪软件，输入'退出'结束演示")
     print("可用指令示例:")
+    print("  - '检查扫描仪状态'")
     print("  - '初始化扫描仪'")
     print("  - '开始扫描'")
     print("  - '暂停扫描'")
@@ -92,12 +97,16 @@ def interactive_demo():
                         else:
                             print(f"  → 响应: {last_message.content}")
 
+                        # 检查是否有错误标记
+                        if value.get("has_error", False):
+                            print("  ❌ 执行因错误而终止")
+
         except Exception as e:
             print(f"执行错误: {str(e)}")
 
 if __name__ == "__main__":
     # 运行基本验证测试
-    test_initialize_scanner()
+    # test_initialize_scanner()
 
     # 启动交互式演示
     interactive_demo()

@@ -32,11 +32,12 @@ llm_with_tools = create_llm_with_tools()
 
 # 工具映射字典，用于根据工具名称执行对应的函数
 TOOL_FUNCTIONS = {
-    "initialize_scanner": SCANNER_TOOLS[0],
-    "select_mode": SCANNER_TOOLS[1],
-    "new_project": SCANNER_TOOLS[2],
-    "select_dynamic_mode": SCANNER_TOOLS[3],
-    "select_dynamic_info": SCANNER_TOOLS[4],
-    "start_scan": SCANNER_TOOLS[5],
-    "pause_scan": SCANNER_TOOLS[6]
+    "check_scanner_status": SCANNER_TOOLS[0],
+    "initialize_scanner": SCANNER_TOOLS[1],
+    "select_mode": SCANNER_TOOLS[2],
+    "new_project": SCANNER_TOOLS[3],
+    "select_dynamic_mode": SCANNER_TOOLS[4],
+    "select_dynamic_info": SCANNER_TOOLS[5],
+    "start_scan": SCANNER_TOOLS[6],
+    "pause_scan": SCANNER_TOOLS[7]
 }

@@ -14,6 +14,7 @@ class State(TypedDict):
     图的状态定义
     """
     messages: Annotated[list[BaseMessage], add_messages]
+    has_error: bool  # 标记是否发生错误
 
 # 定义节点逻辑
 def agent_node(state: State):
@@ -28,7 +29,13 @@ def agent_node(state: State):
     """
     # 调用大模型处理消息
     response = llm_with_tools.invoke(state["messages"])
-    return {"messages": [response]}
+
+    # 清除错误标记（如果有的话）
+    result = {"messages": [response]}
+    if "has_error" in state:
+        result["has_error"] = False
+
+    return result
 
 def tools_node(state: State):
     """
@@ -42,6 +49,7 @@ def tools_node(state: State):
     """
     last_message = state["messages"][-1]
     tool_messages = []
+    has_error = False
 
     # 检查是否有工具调用
     if hasattr(last_message, 'tool_calls') and last_message.tool_calls:
@@ -53,6 +61,14 @@ def tools_node(state: State):
             if tool_name in TOOL_FUNCTIONS:
                 try:
                     result = TOOL_FUNCTIONS[tool_name].invoke(tool_args)
+
+                    # 检查工具返回结果是否包含错误信息
+                    if isinstance(result, str):
+                        # 检查TCP工具返回的错误指示
+                        if "失败" in result or "错误" in result or "超时" in result or "连接" in result:
+                            has_error = True
+                            print(f"[WARNING] 服务返回错误信息: {result}")
+
                     tool_messages.append(
                         ToolMessage(
                             content=str(result),
@@ -60,21 +76,32 @@ def tools_node(state: State):
                         )
                     )
                 except Exception as e:
+                    error_msg = f"工具执行错误: {str(e)}"
                     tool_messages.append(
                         ToolMessage(
-                            content=f"工具执行错误: {str(e)}",
+                            content=error_msg,
                             tool_call_id=tool_call["id"]
                         )
                     )
+                    has_error = True
+                    print(f"[ERROR] 工具执行失败: {error_msg}")
             else:
+                error_msg = f"未知工具: {tool_name}"
                 tool_messages.append(
                     ToolMessage(
-                        content=f"未知工具: {tool_name}",
+                        content=error_msg,
                         tool_call_id=tool_call["id"]
                     )
                 )
+                has_error = True
+                print(f"❌ 工具执行失败: {error_msg}")
 
-    return {"messages": tool_messages}
+    # 如果发生错误，添加错误标记到状态中
+    result = {"messages": tool_messages}
+    if has_error:
+        result["has_error"] = True
+
+    return result
 
 def should_continue(state: State):
     """
@@ -87,6 +114,11 @@ def should_continue(state: State):
         str: 下一个节点名称或END
     """
     last_message = state["messages"][-1]
+
+    # 如果发生错误，直接结束流程
+    if state.get("has_error", False):
+        print("⚠️  检测到错误，终止工作流执行")
+        return END
 
     # 如果最后一条消息包含工具调用，则执行工具节点
     if hasattr(last_message, 'tool_calls') and last_message.tool_calls:
