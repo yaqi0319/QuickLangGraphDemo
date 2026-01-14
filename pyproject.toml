@@ -1,0 +1,18 @@
+[project]
+name = "langgraph-scanner-demo"
+version = "0.1.0"
+description = "基于LangGraph框架验证LLM -> Skills -> MCP -> 网络消息的最小闭环"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "langgraph>=0.0.40",
+    "langchain-openai>=0.1.0",
+    "langchain-core>=0.1.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "black>=23.0.0",
+    "isort>=5.12.0"
+]
